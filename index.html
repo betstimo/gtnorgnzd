@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two-Week Planner</title>
+<style>
+  :root {
+    --bg: #ffffff; --bg2: #f5f4f0; --bg3: #eeedea;
+    --tx: #1a1a1a; --tx2: #6b6a66; --tx3: #9c9a92;
+    --bd: rgba(0,0,0,0.12); --bd2: rgba(0,0,0,0.22);
+    --radius: 10px;
+    --glow: #10b981;
+  }
+  @media(prefers-color-scheme:dark){
+    :root {
+      --bg: #1a1a18; --bg2: #2c2c2a; --bg3: #3d3d3a;
+      --tx: #e8e6de; --tx2: #a8a69e; --tx3: #73726c;
+      --bd: rgba(255,255,255,0.1); --bd2: rgba(255,255,255,0.2);
+      --glow: #34d399;
+    }
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background:var(--bg); color:var(--tx); padding:24px; max-width:1100px; margin:0 auto; }
+  h1 { font-size:22px; font-weight:500; margin-bottom:4px; }
+  .subtitle { font-size:14px; color:var(--tx2); margin-bottom:20px; }
+  .top-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab { padding:8px 18px; font-size:13px; font-weight:400; border-radius:8px; border:0.5px solid var(--bd2); background:transparent; color:var(--tx); cursor:pointer; transition:all 0.15s; }
+  .tab:hover { background:var(--bg2); }
+  .tab.active { background:var(--bg2); font-weight:500; }
+  .toggle-wrap { display:flex; align-items:center; gap:8px; }
+  .toggle-label { font-size:12px; color:var(--tx2); }
+  .toggle-track { position:relative; width:40px; height:22px; background:var(--bd2); border-radius:11px; cursor:pointer; transition:background 0.2s; }
+  .toggle-track.on { background:var(--glow); }
+  .toggle-thumb { position:absolute; top:2px; left:2px; width:18px; height:18px; background:var(--bg); border-radius:50%; transition:transform 0.2s; box-shadow:0 1px 3px rgba(0,0,0,0.15); }
+  .toggle-track.on .toggle-thumb { transform:translateX(18px); }
+  .grid { display:grid; grid-template-columns:60px repeat(7, minmax(0,1fr)); border:0.5px solid var(--bd); border-radius:var(--radius); overflow:hidden; margin-bottom:12px; }
+  .hdr { font-size:12px; font-weight:500; color:var(--tx2); padding:8px 4px; text-align:center; background:var(--bg2); border-bottom:0.5px solid var(--bd); }
+  .time-label { font-size:11px; color:var(--tx3); padding:6px 6px 6px 4px; text-align:right; background:var(--bg2); border-right:0.5px solid var(--bd); min-height:60px; }
+  .cell { padding:4px 5px; border-right:0.5px solid var(--bd); border-bottom:0.5px solid var(--bd); min-height:60px; font-size:11px; line-height:1.4; position:relative; transition:background 0.3s; }
+  .cell:nth-child(8n) { border-right:none; }
+  .cell.glow-free { background:rgba(16,185,129,0.1); }
+  @media(prefers-color-scheme:dark){ .cell.glow-free { background:rgba(52,211,153,0.08); } }
+  .pill { display:inline-block; padding:2px 6px; border-radius:4px; margin:1px 0; font-size:10px; cursor:pointer; transition:opacity 0.1s; max-width:100%; }
+  .pill:hover { opacity:0.8; }
+  .m { font-size:10px; color:var(--tx3); }
+  .add-btn { font-size:10px; color:var(--tx3); cursor:pointer; opacity:0; transition:opacity 0.15s; margin-top:2px; }
+  .cell:hover .add-btn { opacity:0.6; }
+  .add-btn:hover { opacity:1 !important; }
+  .cat-work { background:#dceaf7; color:#0C447C; }
+  .cat-ai { background:#e5e3fd; color:#3C3489; }
+  .cat-bball { background:#dff0d4; color:#27500A; }
+  .cat-elaine { background:#f9e2ec; color:#72243E; }
+  .cat-family { background:#f7ead4; color:#633806; }
+  .cat-church { background:#f7e4dd; color:#712B13; }
+  .cat-routine { background:#eae8e0; color:#444441; }
+  .cat-free { background:#d8f0e6; color:#085041; }
+  @media(prefers-color-scheme:dark){
+    .cat-work { background:#0a2e4a; color:#B5D4F4; }
+    .cat-ai { background:#26215C; color:#CECBF6; }
+    .cat-bball { background:#173404; color:#C0DD97; }
+    .cat-elaine { background:#4B1528; color:#F4C0D1; }
+    .cat-family { background:#412402; color:#FAC775; }
+    .cat-church { background:#4A1B0C; color:#F5C4B3; }
+    .cat-routine { background:#2C2C2A; color:#D3D1C7; }
+    .cat-free { background:#04342C; color:#9FE1CB; }
+  }
+  .legend { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px; }
+  .legend .pill { font-size:11px; padding:3px 10px; cursor:default; }
+  .note { font-size:12px; color:var(--tx2); line-height:1.6; margin-bottom:16px; padding:12px 16px; background:var(--bg2); border-radius:var(--radius); }
+  .note strong { font-weight:500; }
+  .modal-bg { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.35); display:flex; align-items:center; justify-content:center; z-index:100; }
+  .modal { background:var(--bg); border:0.5px solid var(--bd2); border-radius:var(--radius); padding:20px 24px; width:320px; }
+  .modal h3 { font-size:14px; font-weight:500; margin-bottom:12px; }
+  .modal input, .modal select { width:100%; padding:8px 10px; font-size:13px; margin-bottom:10px; border-radius:6px; border:0.5px solid var(--bd2); background:var(--bg); color:var(--tx); font-family:inherit; }
+  .modal-btns { display:flex; gap:8px; margin-top:4px; }
+  .modal-btns button { flex:1; padding:8px; font-size:13px; border-radius:6px; border:0.5px solid var(--bd2); background:var(--bg); color:var(--tx); cursor:pointer; font-family:inherit; }
+  .modal-btns button:hover { background:var(--bg2); }
+  .modal-btns .del { color:#A32D2D; flex:0 0 auto; padding:8px 14px; }
+  @keyframes pulse-glow { 0%,100%{box-shadow:inset 0 0 0 1px rgba(16,185,129,0.25)} 50%{box-shadow:inset 0 0 0 1.5px rgba(16,185,129,0.5)} }
+  .cell.glow-free { animation: pulse-glow 2s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<h1>Two-week planner</h1>
+<p class="subtitle">Click any block to edit. Click "+ add" to create new blocks.</p>
+
+<div class="legend">
+  <span class="pill cat-work">i14 work</span>
+  <span class="pill cat-ai">Ai Deploy</span>
+  <span class="pill cat-bball">Basketball</span>
+  <span class="pill cat-elaine">Elaine</span>
+  <span class="pill cat-family">Family</span>
+  <span class="pill cat-church">Church</span>
+  <span class="pill cat-routine">Routine</span>
+  <span class="pill cat-free">Free / you time</span>
+</div>
+
+<div class="top-bar">
+  <div class="tabs">
+    <button class="tab active" onclick="switchView('dadA')">Dad's — Option A</button>
+    <button class="tab" onclick="switchView('dadB')">Dad's — Option B</button>
+    <button class="tab" onclick="switchView('mum')">Mum's week</button>
+  </div>
+  <div class="toggle-wrap">
+    <span class="toggle-label">Show free time</span>
+    <div class="toggle-track" id="glow-toggle" onclick="toggleGlow()">
+      <div class="toggle-thumb"></div>
+    </div>
+  </div>
+</div>
+
+<div id="view-desc"></div>
+<div id="grid-container"></div>
+<div id="totals"></div>
+
+<div class="note" style="margin-top:20px">
+  <strong>Daily routine (every weekday):</strong><br>
+  7:30 wake — 45min home workout — shower, coffee, breakfast — 9:00 start i14<br>
+  9:00–5:00 i14 (quick replies &amp; life admin at lunch breaks)<br>
+  10:30 in bed with book — 11:00 lights out (Mon–Thu)
+</div>
+
+<div class="note">
+  <strong>Lifestyle rules:</strong><br>
+  1. Message comes in → reply within 60 seconds. "Hey, can't chat now, will get back to you tonight."<br>
+  2. Small task (&lt;5 min)? Do it now. Otherwise add to a Saturday morning list.<br>
+  3. Wednesday lunch = plan Elaine's weekend. 15 min of inspiration + book anything needed.<br>
+  4. i14 gets 9–5 focus. After 5pm, it's done. Ai Deploy gets overflow energy, not i14.
+</div>
+
+<div id="modal-root"></div>
+
+<script>
+const CATS = ['work','ai','bball','elaine','family','church','routine','free'];
+const DAYS = ['Fri','Sat','Sun','Mon','Tue','Wed','Thu'];
+const TIMES = ['7:30–9','9–5','5–7','7–10','10–11'];
+
+const DESCS = {
+  dadA: {title:"Week 1 — Dad's house, Option A", sub:"Ai Deploy Fri + Sat morning, Elaine rest of weekend. Use when lots of Ai Deploy work queued. (~10hrs)"},
+  dadB: {title:"Week 1 — Dad's house, Option B", sub:"Elaine arrives Fri, full Sat together, leaves after church Sun for Ai Deploy. Max Elaine time. (~8hrs)"},
+  mum: {title:"Week 2 — Mum's house", sub:"Elaine Fri+Sat, leaves Sun morning. Ai Deploy Sun + Thu. (~8.5hrs)"}
+};
+
+const TOTALS = {
+  dadA: "Ai Deploy: Fri 3hrs + Sat 3hrs + Mon 1hr + Thu 1hr = ~8hrs",
+  dadB: "Ai Deploy: Sun 4hrs + Mon 1hr + Thu 1hr = ~6hrs",
+  mum: "Ai Deploy: Sun 5hrs + Thu 1.5hrs = ~6.5hrs"
+};
+
+function mk(c,t){return {cat:c,text:t}}
+
+const SCHEDULES = {
+  dadA: [
+    // Fri
+    [[mk('routine','Move to Dad\'s')],[mk('work','i14 9–5')],[mk('ai','Ai Deploy 5:30–7'),mk('routine','Dinner ~7')],[mk('ai','Ai Deploy 7:30–9')],[mk('routine','Read → Sleep 11')]],
+    // Sat
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('ai','Ai Deploy 9–12'),mk('elaine','Pick up Elaine ~12:30')],[mk('elaine','Elaine')],[mk('elaine','Elaine')],[mk('elaine','Flexible')]],
+    // Sun
+    [[mk('routine','Wake flexible')],[mk('church','Church 10am'),mk('elaine','Elaine all day')],[mk('elaine','Elaine')],[mk('elaine','Elaine')],[mk('elaine','Flexible')]],
+    // Mon
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('ai','Ai Deploy 6–7')],[mk('routine','Dinner 7–8'),mk('ai','Ai Deploy 8–9')],[mk('routine','Read 10:30 → Sleep 11')]],
+    // Tue
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('free','Free / prep')],[mk('bball','Basketball 7–10')],[mk('routine','Read 10:30 → Sleep 11')]],
+    // Wed
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('family','Grandma\'s dinner 6:30')],[mk('family','Grandma\'s contd – 9:30')],[mk('routine','Read 10:30 → Sleep 11')]],
+    // Thu
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('ai','Ai Deploy 6–7')],[mk('routine','Dinner 7–8'),mk('elaine','Elaine 8–10'),mk('m','Teleparty, FaceTime, Texting')],[mk('routine','Read 10:30 → Sleep 11')]]
+  ],
+  dadB: [
+    // Fri
+    [[mk('routine','Move to Dad\'s')],[mk('work','i14 9–5')],[mk('elaine','Elaine arrives')],[mk('elaine','Elaine')],[mk('elaine','Flexible')]],
+    // Sat
+    [[mk('routine','Wake flexible')],[mk('elaine','Elaine all day')],[mk('elaine','Elaine')],[mk('elaine','Elaine')],[mk('elaine','Flexible')]],
+    // Sun
+    [[mk('routine','Wake ~9')],[mk('church','Church 10am'),mk('elaine','Elaine leaves ~12'),mk('ai','Ai Deploy 1–5')],[mk('free','You time')],[mk('routine','Wind down')],[mk('routine','Sleep ~11')]],
+    // Mon
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('ai','Ai Deploy 6–7')],[mk('routine','Dinner 7–8'),mk('ai','Ai Deploy 8–9')],[mk('routine','Read 10:30 → Sleep 11')]],
+    // Tue
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('free','Free / prep')],[mk('bball','Basketball 7–10')],[mk('routine','Read 10:30 → Sleep 11')]],
+    // Wed
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('family','Grandma\'s dinner 6:30')],[mk('family','Grandma\'s contd – 9:30')],[mk('routine','Read 10:30 → Sleep 11')]],
+    // Thu
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('ai','Ai Deploy 6–7')],[mk('routine','Dinner 7–8'),mk('elaine','Elaine 8–10'),mk('m','Teleparty, FaceTime, Texting')],[mk('routine','Read 10:30 → Sleep 11')]]
+  ],
+  mum: [
+    // Fri
+    [[mk('routine','Move to Mum\'s')],[mk('work','i14 9–5')],[mk('elaine','Elaine arrives')],[mk('elaine','Elaine')],[mk('elaine','Flexible')]],
+    // Sat
+    [[mk('routine','Wake flexible')],[mk('elaine','Elaine all day')],[mk('elaine','Elaine')],[mk('elaine','Elaine')],[mk('elaine','Flexible')]],
+    // Sun
+    [[mk('routine','Wake flexible')],[mk('elaine','Elaine morning → leaves ~11'),mk('ai','Ai Deploy 12–5')],[mk('ai','Ai Deploy contd')],[mk('free','You time (half court, YT)')],[mk('routine','Wind down, sleep ~11')]],
+    // Mon
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('elaine','Movie night w/ Elaine')],[mk('elaine','Movie night contd')],[mk('routine','Sleep ~11')]],
+    // Tue
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('free','Free / prep')],[mk('bball','Basketball 7–10')],[mk('routine','Read 10:30 → Sleep 11')]],
+    // Wed
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('free','Free until 7')],[mk('family','Board game night 7–bed')],[mk('routine','Sleep ~11')]],
+    // Thu
+    [[mk('routine','Wake 7:30, workout, brekky')],[mk('work','i14 9–5')],[mk('ai','Ai Deploy 5:30–7')],[mk('elaine','Elaine 8–10'),mk('m','Teleparty, FaceTime, Texting')],[mk('routine','Read 10:30 → Sleep 11')]]
+  ]
+};
+
+let currentView = 'dadA';
+let data = JSON.parse(JSON.stringify(SCHEDULES));
+let glowOn = false;
+
+function switchView(v) {
+  currentView = v;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const views = ['dadA','dadB','mum'];
+    t.classList.toggle('active', views[i] === v);
+  });
+  render();
+}
+
+function toggleGlow() {
+  glowOn = !glowOn;
+  document.getElementById('glow-toggle').classList.toggle('on', glowOn);
+  render();
+}
+
+function cellHasFree(items) {
+  return items.some(it => it.cat === 'free');
+}
+
+function render() {
+  const desc = DESCS[currentView];
+  document.getElementById('view-desc').innerHTML = `<div class="note"><strong>${desc.title}</strong><br>${desc.sub}</div>`;
+  document.getElementById('totals').innerHTML = `<div class="note"><strong>${TOTALS[currentView]}</strong></div>`;
+
+  const schedule = data[currentView];
+  let html = '<div class="grid">';
+  html += '<div class="hdr"></div>';
+  DAYS.forEach(d => html += `<div class="hdr">${d}</div>`);
+
+  TIMES.forEach((t, ti) => {
+    html += `<div class="time-label">${t}</div>`;
+    DAYS.forEach((d, di) => {
+      const items = schedule[di][ti];
+      const glow = glowOn && cellHasFree(items) ? ' glow-free' : '';
+      html += `<div class="cell${glow}">`;
+      items.forEach((item, ii) => {
+        if (item.cat === 'm') {
+          html += `<div class="m">${esc(item.text)}</div>`;
+        } else {
+          html += `<div><span class="pill cat-${item.cat}" onclick="editBlock(${di},${ti},${ii})">${esc(item.text)}</span></div>`;
+        }
+      });
+      html += `<div class="add-btn" onclick="addBlock(${di},${ti})">+ add</div>`;
+      html += '</div>';
+    });
+  });
+  html += '</div>';
+  document.getElementById('grid-container').innerHTML = html;
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function editBlock(di, ti, ii) {
+  const item = data[currentView][di][ti][ii];
+  let html = `<div class="modal-bg" onclick="closeModal()"><div class="modal" onclick="event.stopPropagation()">`;
+  html += `<h3>Edit block — ${DAYS[di]} ${TIMES[ti]}</h3>`;
+  html += `<input id="ed-text" value="${esc(item.text)}">`;
+  html += `<select id="ed-cat">`;
+  CATS.forEach(c => html += `<option value="${c}" ${c===item.cat?'selected':''}>${c}</option>`);
+  html += `</select>`;
+  html += `<div class="modal-btns">`;
+  html += `<button onclick="saveBlock(${di},${ti},${ii})">Save</button>`;
+  html += `<button class="del" onclick="delBlock(${di},${ti},${ii})">Delete</button>`;
+  html += `</div></div></div>`;
+  document.getElementById('modal-root').innerHTML = html;
+}
+
+function saveBlock(di, ti, ii) {
+  data[currentView][di][ti][ii] = {
+    cat: document.getElementById('ed-cat').value,
+    text: document.getElementById('ed-text').value
+  };
+  closeModal();
+  render();
+}
+
+function delBlock(di, ti, ii) {
+  data[currentView][di][ti].splice(ii, 1);
+  closeModal();
+  render();
+}
+
+function addBlock(di, ti) {
+  data[currentView][di][ti].push({cat:'free', text:'New block'});
+  render();
+  const items = data[currentView][di][ti];
+  editBlock(di, ti, items.length - 1);
+}
+
+function closeModal() {
+  document.getElementById('modal-root').innerHTML = '';
+}
+
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+render();
+</script>
+</body>
+</html>
